@@ -2,7 +2,7 @@ name: collect-citydata
 
 on:
   schedule:
-    - cron: "7,37 * * * *"   # 릴레이가 끊겼을 때 다시 살리는 예비용
+    - cron: "7 * * * *"      # 릴레이가 끊겼을 때 다시 살리는 예비용
   workflow_dispatch: {}
 
 permissions:
@@ -23,14 +23,14 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: 30분마다 수집 (약 5시간)
+      - name: 1시간마다 수집 (약 4시간)
         timeout-minutes: 330
         env:
           SEOUL_API_KEY: ${{ secrets.SEOUL_API_KEY }}
         run: |
           git config user.name "citydata-bot"
           git config user.email "citydata-bot@users.noreply.github.com"
-          for round in $(seq 1 11); do
+          for round in $(seq 1 4); do
             python collector/collect.py || echo "이번 회차 실패, 다음 회차에 다시 시도"
             git add data
             if ! git diff --cached --quiet; then
@@ -41,7 +41,7 @@ jobs:
                 git pull --rebase
               done
             fi
-            if [ $round -lt 11 ]; then sleep 1800; fi
+            sleep 3600   # 마지막 회차 뒤에도 쉬어서 다음 실행과 겹치는 중복 수집을 막음
           done
 
       - name: 다음 릴레이 시작
